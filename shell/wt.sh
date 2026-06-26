@@ -132,15 +132,23 @@ wt() {
   selected=$(echo "$options" | fzf --height=40% --reverse --header="Select worktree to observe")
   [ -z "$selected" ] && return 0
 
-  # Stop observing — undo our overlay, restore the user's stashed work.
+  # Stop observing — undo our overlay, refresh the base branch, then restore the
+  # user's stashed work on top of the updated tree.
   if [[ "$selected" == *"(stop observing)"* ]]; then
     _wt_unsync "$repo_root" "$synced_marker"
+    rm -f "$observe_marker"
+    # The tree is clean here (overlay removed; the user's own changes are still
+    # stashed), so this is the safe moment to fast-forward the base branch —
+    # before the stash pop lays uncommitted work back on top.
+    echo "  updating $default_branch (git pull --ff-only)…"
+    if ! git -C "$repo_root" pull --ff-only; then
+      echo "  ⚠ git pull --ff-only failed — $default_branch left as-is"
+    fi
     if [ -f "$stash_marker" ]; then
       git -C "$repo_root" stash pop 2>/dev/null
       rm -f "$stash_marker"
     fi
-    rm -f "$observe_marker"
-    echo "→ restored to clean working tree"
+    echo "→ restored to clean working tree ($default_branch up to date)"
     return 0
   fi
 
