@@ -181,9 +181,13 @@ wt() {
   _wt_sync "$wt_path" "$repo_root" "$default_branch" "$synced_marker"
   echo "→ observing $selected"
 
-  # Watch for changes and re-sync on every event.
+  # Watch for changes and re-sync on every event. -r is REQUIRED: on Linux the
+  # inotify monitor is non-recursive, so without it fswatch only watches the
+  # worktree root and never fires for edits/new dirs nested below it (new dirs
+  # are the visible victim — they have no other event to piggyback a re-sync on).
+  # macOS's default FSEvents monitor is recursive, which is why this was missed.
   (
-    fswatch -o "$wt_path" \
+    fswatch -o -r "$wt_path" \
       --exclude='\.git' \
       --exclude='node_modules' \
       --exclude='\.venv' \
