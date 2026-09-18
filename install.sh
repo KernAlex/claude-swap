@@ -21,6 +21,10 @@ if ! command -v fzf &>/dev/null; then
   MISSING="$MISSING fzf"
 fi
 
+if ! command -v rsync &>/dev/null; then
+  MISSING="$MISSING rsync"
+fi
+
 if [ -n "$MISSING" ]; then
   echo "  [error] Missing dependencies:$MISSING"
   echo ""
@@ -32,7 +36,7 @@ if [ -n "$MISSING" ]; then
   exit 1
 fi
 
-echo "  [ok] dependencies: fswatch, fzf"
+echo "  [ok] dependencies: fswatch, fzf, rsync"
 
 # 2. Add source line to shell rc
 SHELL_RC="$HOME/.zshrc"
