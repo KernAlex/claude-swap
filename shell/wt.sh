@@ -169,11 +169,14 @@ wt() {
     # Already observing another worktree: clear its overlay before switching.
     _wt_unsync "$repo_root" "$synced_marker"
   else
-    # First observation: stash the user's uncommitted (tracked) changes.
-    if ! git -C "$repo_root" diff --quiet || ! git -C "$repo_root" diff --cached --quiet; then
-      git -C "$repo_root" stash push -m "wt-observer: auto-stash before observing"
+    # First observation: stash the user's uncommitted work — tracked AND
+    # untracked (-u), so new files in the main checkout are preserved, not
+    # clobbered by the overlay. porcelain catches the untracked-only case that
+    # `diff --quiet` misses.
+    if [ -n "$(git -C "$repo_root" status --porcelain)" ]; then
+      git -C "$repo_root" stash push -u -m "wt-observer: auto-stash before observing"
       touch "$stash_marker"
-      echo "  stashed uncommitted changes"
+      echo "  stashed uncommitted changes (incl. untracked)"
     fi
     touch "$observe_marker"
   fi
